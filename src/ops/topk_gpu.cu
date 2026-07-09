@@ -136,11 +136,21 @@ namespace hipcub {
 }
 #else
 #include <cub/block/block_reduce.cuh>
+#include <cuda/std/limits>
 #endif
 
 namespace fastertransformer {
 
 #define NOT_FOUND -1
+
+  template <typename T>
+  __device__ __forceinline__ T lowest_value() {
+#ifdef CT2_USE_HIP
+    return cub::FpLimits<T>::Lowest();
+#else
+    return cuda::std::numeric_limits<T>::lowest();
+#endif
+  }
 
   template <typename T>
   __device__ __forceinline__ bool greater(const T& a, const T& b) {
@@ -157,7 +167,7 @@ namespace fastertransformer {
   template <typename T>
   struct TopK {
     int p = NOT_FOUND;
-    T u = cub::FpLimits<T>::Lowest();
+    T u = lowest_value<T>();
 
     __device__ __forceinline__ void insert(T elem, int elem_id) {
       if (greater(elem, u)) {
@@ -167,7 +177,7 @@ namespace fastertransformer {
     }
 
     __device__ __forceinline__ void init() {
-      u = cub::FpLimits<T>::Lowest();
+      u = lowest_value<T>();
       p = NOT_FOUND;
     }
   };
@@ -213,7 +223,7 @@ namespace fastertransformer {
         topk_tmp_val_buf[index] = total.u;
         // If we found a max, blank out the value in the log prob array before starting the next iteration
         if (total.p != NOT_FOUND)
-          log_probs[total.p] = cub::FpLimits<T>::Lowest();
+          log_probs[total.p] = lowest_value<T>();
       }
       __syncthreads();
     }
@@ -259,7 +269,7 @@ namespace fastertransformer {
 
       if (tid == 0) {
         topks[ite] = total;
-        s_val[total.p] = cub::FpLimits<T>::Lowest();
+        s_val[total.p] = lowest_value<T>();
       }
       __syncthreads();
     }

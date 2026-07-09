@@ -3,6 +3,8 @@
 #include "type_dispatch.h"
 #include "cuda/helpers.h"
 
+#include <thrust/tuple.h>
+
 namespace ctranslate2 {
   namespace ops {
 
